@@ -9,19 +9,35 @@ RepoMind is an autonomous coding agent designed for local code repositories. It 
 ## Architecture
 
 ```
-User Input → Intent Router → Agent Harness → Tool Registry → State Graph
+User Input → Intent Router → Agent Harness → Tool Registry → State & Memory
                 ↓                  ↓              ↓              ↓
           Rule Filter        ReAct Loop      4 Core Tools    In-Memory
-          SLM Classifier     Pre/Post Hooks  JSON Schema     Checkpoint
-          LLM ReAct          Reflection      Safety Checks   
+          SLM Classifier     Pre/Post Hooks  JSON Schema     Vector Store
+          LLM ReAct          Reflection      Safety Checks   Checkpoint
+                                                      ↓              ↓
+                                                Observability   Metrics DB
+                                                LLM-as-Judge    FastAPI
 ```
 
 ## Features
 
+### Phase 1 — Core Agent Loop
 - **Hybrid Intent Router**: Rule filter + DeepSeek classifier + LLM ReAct fallback
 - **Agent Execution Harness**: ReAct loop with Pre/Post hooks and reflection
 - **Tool Registry**: 4 core tools with JSON Schema validation and safety checks
+  - `read_file`, `grep_search`, `apply_patch`, `run_shell`
 - **In-Memory State**: Session management with token budget control
+
+### Phase 2 — Persistence & Memory
+- **Checkpoint Persistence**: Redis with auto-fallback to in-memory
+- **Vector Memory**: Chroma with local hash embeddings (no network required)
+- **Enhanced Safety**: Path restrictions, dangerous command detection, output sanitization
+
+### Phase 3 — Observability & API
+- **Trace Logging**: Structured JSON traces with nested spans
+- **LLM-as-Judge**: Automated evaluation (correctness, completeness, safety)
+- **Metrics Storage**: SQLite with PostgreSQL-compatible interface
+- **FastAPI Server**: HTTP endpoints for tasks and session history
 
 ## Setup
 
@@ -36,35 +52,40 @@ cp .env.example .env
 
 ## Usage
 
+### CLI Mode
 ```bash
 python -m agent.main
+```
+
+### API Server
+```bash
+uvicorn agent.api.server:app --reload
+```
+
+Then send requests:
+```bash
+curl -X POST http://localhost:8000/api/v1/tasks \
+  -H "Content-Type: application/json" \
+  -d '{"user_input": "write a hello world in Python"}'
 ```
 
 ## Tech Stack
 
 - Python 3.11+
 - DeepSeek API
-- LangGraph
+- FastAPI + Uvicorn
+- ChromaDB
+- Redis (optional)
+- SQLite (default) / PostgreSQL (optional)
 - Pydantic v2
 
-## Roadmap
+## Testing
 
-### Phase 1 (Current)
-- Hybrid Intent Router
-- Agent Execution Harness
-- Tool Registry (read_file, grep_search, apply_patch, run_shell)
-- In-Memory State Management
+```bash
+pytest -v
+```
 
-### Phase 2
-- Redis Checkpoint persistence
-- Chroma vector memory
-- Enhanced Safety Harness
-
-### Phase 3
-- Observability with Trace Logging
-- LLM-as-Judge evaluation
-- PostgreSQL persistence
-- FastAPI wrapper
+73 tests covering all modules.
 
 ## License
 
