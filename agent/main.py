@@ -7,6 +7,29 @@ from agent.harness.hooks import token_budget_check, safety_check, result_sanitiz
 from agent.harness.hooks import AgentContext
 from agent.tools import create_default_registry
 
+SMALL_TALK_PATTERNS = [
+    "你是谁", "who are you", "介绍自己", "你的名字",
+    "hello", "hi", "你好", "早上好", "下午好",
+    "谢谢", "thank you", "bye", "再见",
+]
+
+
+def is_small_talk(user_input: str) -> bool:
+    text = user_input.lower()
+    return any(pattern in text for pattern in SMALL_TALK_PATTERNS)
+
+
+def respond_small_talk(user_input: str) -> str:
+    return """我是 RepoMind，一个自主编程与调试智能体。
+
+我可以帮助你：
+- 📖 读取和搜索代码文件
+- ✨ 生成和修改代码
+- 🔧 运行命令和测试
+- 🐛 调试和修复问题
+
+请输入你的编码任务，我会尽力帮助你！"""
+
 
 def main():
     llm = OpenAI(
@@ -25,6 +48,11 @@ def main():
     )
     
     user_input = input("Enter your coding task: ")
+    
+    if is_small_talk(user_input):
+        print(respond_small_talk(user_input))
+        return
+    
     intent = router.route(user_input)
     
     ctx = AgentContext(
