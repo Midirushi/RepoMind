@@ -142,6 +142,45 @@ Current step: {ctx.current_step}/{ctx.max_steps}"""
         markers = ["TASK_COMPLETE", "任务完成", "已完成", "DONE"]
         return any(m in observation for m in markers)
     
+    def execute_stream(self, ctx: AgentContext):
+        while ctx.current_step < ctx.max_steps:
+            for hook in self.pre_hooks:
+                result = hook(ctx)
+                if result.should_abort:
+                    yield {"thought": f"Aborted: {result.message}", "action": {}, "observation": ""}
+                    return
+            
+            self.state = AgentState.THINKING
+            thought = self._think(ctx)
+            
+            self.state = AgentState.ACTING
+            action = self._parse_action(thought)
+            
+            observation = self._act(ctx, action)
+            
+            self.state = AgentState.OBSERVING
+            ctx.tool_history.append({
+                "step": ctx.current_step,
+                "thought": thought,
+                "action": action,
+                "observation": observation,
+            })
+            
+            for hook in self.post_hooks:
+                hook(ctx)
+            
+            yield {
+                "step": ctx.current_step,
+                "thought": thought,
+                "action": action,
+                "observation": observation,
+            }
+            
+            if self._is_complete(observation):
+                break
+            
+            ctx.current_step += 1
+    
     def _finalize(self, ctx: AgentContext) -> str:
         self.state = AgentState.COMPLETED
         

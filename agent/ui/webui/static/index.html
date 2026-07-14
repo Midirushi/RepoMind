@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepoMind - 代码智能助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header p {
+            color: #888;
+            margin-top: 10px;
+        }
+        .main-content {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 180px);
+        }
+        .sidebar {
+            width: 300px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-title {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            margin-bottom: 20px;
+        }
+        .status-online {
+            background: rgba(0,255,136,0.15);
+            color: #00ff88;
+        }
+        .status-processing {
+            background: rgba(255,193,7,0.15);
+            color: #ffc107;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .session-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .session-item {
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .session-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .session-item.active {
+            border-left: 3px solid #00d4ff;
+        }
+        .session-input {
+            font-size: 0.875rem;
+            color: #fff;
+            margin-bottom: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .session-meta {
+            font-size: 0.75rem;
+            color: #666;
+            display: flex;
+            gap: 10px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #7b2fff);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        .chat-area {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-header h2 {
+            font-size: 1.25rem;
+        }
+        .intent-tag {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            background: rgba(123,47,255,0.2);
+            color: #a855f7;
+        }
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        .avatar-user {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+        }
+        .avatar-agent {
+            background: linear-gradient(135deg, #7b2fff, #a855f7);
+        }
+        .message-content {
+            flex: 1;
+        }
+        .message-bubble {
+            background: rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 16px;
+            font-size: 0.9375rem;
+            line-height: 1.6;
+        }
+        .message-user .message-bubble {
+            background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,153,204,0.2));
+            border: 1px solid rgba(0,212,255,0.3);
+        }
+        .step-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 10px;
+            border-left: 3px solid #00d4ff;
+        }
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.875rem;
+        }
+        .step-num {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+        .step-tool {
+            padding: 2px 8px;
+            background: rgba(123,47,255,0.2);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #a855f7;
+        }
+        .step-thought {
+            color: #aaa;
+            font-size: 0.875rem;
+            margin-bottom: 8px;
+        }
+        .step-observation {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.8125rem;
+            color: #ccc;
+            overflow-x: auto;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+        .input-wrapper:focus-within {
+            border-color: rgba(0,212,255,0.5);
+            box-shadow: 0 0 20px rgba(0,212,255,0.1);
+        }
+        .input-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 0.9375rem;
+            padding: 10px;
+            outline: none;
+        }
+        .input-wrapper input::placeholder {
+            color: #666;
+        }
+        .send-btn {
+            background: linear-gradient(135deg, #00d4ff, #7b2fff);
+            border: none;
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,212,255,0.3);
+        }
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+        }
+        .empty-state .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        .empty-state p {
+            font-size: 1rem;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ RepoMind</h1>
+            <p>自主编程与调试智能体</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="sidebar-title">状态</div>
+                <div class="status-badge status-online" id="statusBadge">
+                    <span class="status-dot"></span>
+                    <span id="statusText">就绪</span>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                
+                <div class="sidebar-title">会话历史</div>
+                <div class="session-list" id="sessionList">
+                    <div class="empty-state" style="padding: 20px;">
+                        <div class="icon">📝</div>
+                        <p>暂无会话</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-area">
+                <div class="chat-header">
+                    <h2>对话</h2>
+                    <span class="intent-tag" id="intentTag" style="display: none;">意图</span>
+                </div>
+                
+                <div class="messages-container" id="messagesContainer">
+                    <div class="empty-state">
+                        <div class="icon">👋</div>
+                        <p>输入你的编码任务，我会尽力帮助你！</p>
+                    </div>
+                </div>
+                
+                <div class="input-area">
+                    <div class="input-wrapper">
+                        <input type="text" id="taskInput" placeholder="输入你的编码任务...">
+                        <button class="send-btn" id="sendBtn">
+                            <span>🚀</span>
+                            <span>执行</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const sessionList = document.getElementById('sessionList');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        const progressFill = document.getElementById('progressFill');
+        const intentTag = document.getElementById('intentTag');
+        
+        let isProcessing = false;
+        
+        function addMessage(content, isUser = false) {
+            messagesContainer.innerHTML = '';
+            
+            const message = document.createElement('div');
+            message.className = `message ${isUser ? 'message-user' : 'message-agent'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${isUser ? 'avatar-user' : 'avatar-agent'}`;
+            avatar.textContent = isUser ? '👤' : '🤖';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.innerHTML = content;
+            
+            messageContent.appendChild(bubble);
+            message.appendChild(avatar);
+            message.appendChild(messageContent);
+            messagesContainer.appendChild(message);
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function addStep(stepNum, thought, action, observation) {
+            const stepCard = document.createElement('div');
+            stepCard.className = 'step-card';
+            
+            const toolName = action?.tool || '无';
+            
+            stepCard.innerHTML = `
+                <div class="step-header">
+                    <span class="step-num">步骤 ${stepNum}</span>
+                    <span class="step-tool">${toolName}</span>
+                </div>
+                <div class="step-thought">💭 ${thought}</div>
+                <div class="step-observation">👀 ${observation || '无'}</div>
+            `;
+            
+            messagesContainer.appendChild(stepCard);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function setStatus(processing, text) {
+            isProcessing = processing;
+            statusText.textContent = text;
+            
+            if (processing) {
+                statusBadge.className = 'status-badge status-processing';
+                sendBtn.disabled = true;
+                taskInput.disabled = true;
+            } else {
+                statusBadge.className = 'status-badge status-online';
+                sendBtn.disabled = false;
+                taskInput.disabled = false;
+                taskInput.value = '';
+                taskInput.focus();
+            }
+        }
+        
+        async function submitTask() {
+            const userInput = taskInput.value.trim();
+            if (!userInput || isProcessing) return;
+            
+            addMessage(userInput, true);
+            setStatus(true, '处理中...');
+            
+            try {
+                const response = await fetch('/api/v1/tasks/stream', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ user_input: userInput }),
+                });
+                
+                if (!response.ok) {
+                    throw new Error('请求失败');
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                
+                let stepNum = 0;
+                progressFill.style.width = '0%';
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n').filter(line => line.trim());
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const jsonStr = line.slice(6);
+                            try {
+                                const data = JSON.parse(jsonStr);
+                                
+                                if (data.type === 'intent') {
+                                    intentTag.textContent = data.intent;
+                                    intentTag.style.display = 'inline-block';
+                                } else if (data.type === 'step') {
+                                    stepNum++;
+                                    progressFill.style.width = `${Math.min(stepNum * 10, 100)}%`;
+                                    addStep(stepNum, data.thought, data.action, data.observation);
+                                } else if (data.type === 'complete') {
+                                    progressFill.style.width = '100%';
+                                    break;
+                                }
+                            } catch (e) {
+                                console.error('解析错误:', e);
+                            }
+                        }
+                    }
+                }
+                
+                setStatus(false, '就绪');
+            } catch (error) {
+                console.error('错误:', error);
+                addMessage(`❌ 发生错误: ${error.message}`);
+                setStatus(false, '就绪');
+            }
+        }
+        
+        sendBtn.addEventListener('click', submitTask);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitTask();
+            }
+        });
+        
+        async function loadSessions() {
+            try {
+                const response = await fetch('/api/v1/sessions');
+                const sessions = await response.json();
+                
+                if (sessions.length === 0) {
+                    sessionList.innerHTML = `
+                        <div class="empty-state" style="padding: 20px;">
+                            <div class="icon">📝</div>
+                            <p>暂无会话</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                sessionList.innerHTML = sessions.map(s => `
+                    <div class="session-item">
+                        <div class="session-input">${s.user_input}</div>
+                        <div class="session-meta">
+                            <span>${s.intent}</span>
+                            <span>${s.status}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('加载会话失败:', error);
+            }
+        }
+        
+        loadSessions();
+    </script>
+</body>
+</html>

@@ -54,8 +54,33 @@ cp .env.example .env
 
 ### CLI Mode
 ```bash
-python -m agent.main
+python3 -m agent.main
 ```
+
+### TUI Mode (Terminal UI)
+```bash
+python3 -m agent.ui --mode tui
+```
+
+Features:
+- Real-time step visualization
+- Progress bar
+- Session history tree
+- Keyboard shortcuts (`q` to quit, `Enter` to submit)
+
+### WebUI Mode
+```bash
+python3 -m agent.ui --mode web
+```
+
+Then open `http://localhost:8000` in your browser.
+
+Features:
+- Modern dark theme UI
+- Real-time streaming of execution steps
+- Status indicators
+- Progress tracking
+- Session history panel
 
 ### API Server
 ```bash
@@ -67,6 +92,12 @@ Then send requests:
 curl -X POST http://localhost:8000/api/v1/tasks \
   -H "Content-Type: application/json" \
   -d '{"user_input": "write a hello world in Python"}'
+```
+
+### Unified Launcher
+```bash
+# Choose UI mode
+python3 -m agent.ui --mode [cli|tui|web]
 ```
 
 ## Tech Stack
