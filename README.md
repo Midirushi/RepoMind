@@ -1,13 +1,27 @@
-# Code Agent
+# RepoMind
 
-A self-hosted Code Agent framework for local code repositories.
+> A self-hosted Code Agent framework with deep understanding of local code repositories.
+
+## Overview
+
+RepoMind is an autonomous coding agent designed for local code repositories. It solves key challenges in complex programming tasks: context overflow, multi-step reasoning interruption, uncontrolled tool side effects, and state loss.
+
+## Architecture
+
+```
+User Input → Intent Router → Agent Harness → Tool Registry → State Graph
+                ↓                  ↓              ↓              ↓
+          Rule Filter        ReAct Loop      4 Core Tools    In-Memory
+          SLM Classifier     Pre/Post Hooks  JSON Schema     Checkpoint
+          LLM ReAct          Reflection      Safety Checks   
+```
 
 ## Features
 
-- Hybrid Intent Router (Rule Filter + SLM Classifier + LLM ReAct)
-- Agent Execution Harness with Pre/Post Hooks
-- Tool Registry with JSON Schema validation
-- In-Memory State Graph
+- **Hybrid Intent Router**: Rule filter + DeepSeek classifier + LLM ReAct fallback
+- **Agent Execution Harness**: ReAct loop with Pre/Post hooks and reflection
+- **Tool Registry**: 4 core tools with JSON Schema validation and safety checks
+- **In-Memory State**: Session management with token budget control
 
 ## Setup
 
@@ -15,7 +29,7 @@ A self-hosted Code Agent framework for local code repositories.
 # Install dependencies
 pip install -e ".[dev]"
 
-# Copy environment file
+# Configure environment
 cp .env.example .env
 # Edit .env and add your DEEPSEEK_API_KEY
 ```
@@ -32,3 +46,26 @@ python -m agent.main
 - DeepSeek API
 - LangGraph
 - Pydantic v2
+
+## Roadmap
+
+### Phase 1 (Current)
+- Hybrid Intent Router
+- Agent Execution Harness
+- Tool Registry (read_file, grep_search, apply_patch, run_shell)
+- In-Memory State Management
+
+### Phase 2
+- Redis Checkpoint persistence
+- Chroma vector memory
+- Enhanced Safety Harness
+
+### Phase 3
+- Observability with Trace Logging
+- LLM-as-Judge evaluation
+- PostgreSQL persistence
+- FastAPI wrapper
+
+## License
+
+MIT
