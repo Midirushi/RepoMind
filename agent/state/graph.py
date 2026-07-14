@@ -1,0 +1,1 @@
+# State graph placeholder for Phase 1 (LangGraph integration reserved for Phase 2)
