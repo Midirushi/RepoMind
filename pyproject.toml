@@ -24,3 +24,6 @@ dev = [
     "black>=24.0",
     "ruff>=0.4",
 ]
+
+[tool.hatch.build.targets.wheel]
+packages = ["agent"]
