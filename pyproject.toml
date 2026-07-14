@@ -17,6 +17,8 @@ dependencies = [
     "redis>=5.0",
     "chromadb>=0.5",
     "tiktoken>=0.7",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
 ]
 
 [project.optional-dependencies]
